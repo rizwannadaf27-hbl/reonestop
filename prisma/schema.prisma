@@ -773,6 +773,21 @@ model RequirementMatch {
   @@index([createdAt])
 }
 
+model ComingSoonSetting {
+  id            String   @id
+  pageKey       String   @unique @map("page_key")
+  pageName      String   @map("page_name")
+  pageType      String   @map("page_type")
+  isComingSoon  Boolean  @default(false) @map("is_coming_soon")
+  remarks       String?
+  route         String
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at")
+  updatedBy     String?  @map("updated_by")
+  updatedByName String?  @map("updated_by_name")
+
+  @@map("coming_soon_settings")
+}
+
 
 
 
