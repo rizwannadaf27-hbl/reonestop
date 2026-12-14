@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2, Building2, Lock, Mail, ShieldAlert } from "lucide-react";
@@ -13,6 +13,28 @@ function LoginFormContent() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [demoLoginEnabled, setDemoLoginEnabled] = useState(true);
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [adminDemoPassword, setAdminDemoPassword] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/data-mode", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.demoLoginEnabled === "boolean") {
+          setDemoLoginEnabled(data.demoLoginEnabled);
+        }
+        if (data && typeof data.showAdminPasswordOnMainLogin === "boolean") {
+          setShowAdminPassword(data.showAdminPasswordOnMainLogin);
+        }
+        if (data && typeof data.adminDemoPassword === "string") {
+          setAdminDemoPassword(data.adminDemoPassword);
+        } else {
+          setAdminDemoPassword(null);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -154,29 +176,57 @@ function LoginFormContent() {
           </div>
         </div>
 
-        {/* Demo Credentials */}
-        <div className="mt-6 bg-white border border-line rounded-2xl p-5 space-y-3">
-          <p className="text-[10px] font-bold font-mono text-slate-400 uppercase tracking-wider">Demo Credentials</p>
-          <div className="grid grid-cols-2 gap-2">
-            {[
-              { label: "Admin", email: "admin@rentahouse.in", password: "admin123" },
-              { label: "Owner", email: "amit.sharma@gmail.com", password: "owner123" },
-              { label: "Agent", email: "vikram.singh@agent.com", password: "agent123" },
-              { label: "User", email: "arjun.das@gmail.com", password: "user123" },
-            ].map(({ label, email, password }) => (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setForm({ email, password })}
-                className="text-left bg-secondary border border-line rounded-xl px-3 py-2.5 hover:border-accent/40 transition cursor-pointer"
-              >
-                <p className="text-[10px] font-bold text-accent font-mono">{label}</p>
-                <p className="text-[9px] text-slate-400 truncate mt-0.5">{email}</p>
-              </button>
-            ))}
+        {/* Demo Credentials (Controlled by Super Admin Demo/Actual Mode) */}
+        {demoLoginEnabled ? (
+          <div className="mt-6 bg-white border border-line rounded-2xl p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-bold font-mono text-slate-400 uppercase tracking-wider">Demo Credentials</p>
+              <span className="text-[9px] font-bold font-mono px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                DEMO MODE ACTIVE
+              </span>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                {
+                  label: "Admin",
+                  email: "admin@rentahouse.in",
+                  password: showAdminPassword && adminDemoPassword ? adminDemoPassword : "",
+                  hiddenPwd: !showAdminPassword,
+                },
+                { label: "Owner", email: "amit.sharma@gmail.com", password: "owner123", hiddenPwd: false },
+                { label: "Agent", email: "vikram.singh@agent.com", password: "agent123", hiddenPwd: false },
+                { label: "User", email: "arjun.das@gmail.com", password: "user123", hiddenPwd: false },
+              ].map(({ label, email, password, hiddenPwd }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={() => setForm({ email, password })}
+                  className="text-left bg-secondary border border-line rounded-xl px-3 py-2.5 hover:border-accent/40 transition cursor-pointer"
+                >
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="text-[10px] font-bold text-accent font-mono">{label}</p>
+                    {hiddenPwd && (
+                      <span className="text-[8px] font-mono text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded">
+                        Pwd Hidden
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[9px] text-slate-400 truncate mt-0.5">{email}</p>
+                </button>
+              ))}
+            </div>
+            <p className="text-[9px] text-slate-300 text-center">Click a card to auto-fill, then Sign In</p>
           </div>
-          <p className="text-[9px] text-slate-300 text-center">Click a card to auto-fill, then Sign In</p>
-        </div>
+        ) : (
+          <div className="mt-6 bg-white border border-emerald-200 rounded-2xl p-4 text-center space-y-1">
+            <p className="text-[10px] font-bold font-mono text-emerald-700 uppercase tracking-wider">
+              Actual Data Mode Active
+            </p>
+            <p className="text-[11px] text-slate-500">
+              Demo login credentials are disabled. Please sign in with your registered user, owner, agent, or admin account.
+            </p>
+          </div>
+        )}
 
         <p className="text-center text-[10px] text-slate-300 mt-6">
           <Link href="/" className="hover:text-accent transition">← Back to Homepage</Link>

@@ -8,11 +8,15 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import AdminPropertyEditModal from "@/components/admin/AdminPropertyEditModal";
+import ServiceFilterBar from "@/components/common/ServiceFilterBar";
+import { matchesServiceFilter, matchesCategoryFilter } from "@/lib/serviceFilter";
+import { isDemoProperty } from "@/lib/dataMode";
 
 interface Property {
   id: string;
   title: string;
   transactionType?: string;
+  propertyType?: string | null;
   price: number;
   monthlyRent?: number | null;
   securityDeposit?: number | null;
@@ -50,6 +54,10 @@ export default function AdminListedProperties() {
   const [archivedProperties, setArchivedProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [selectedService, setSelectedService] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [dataSourceFilter, setDataSourceFilter] = useState<"ALL" | "ACTUAL" | "DEMO">("ALL");
+  const [platformMode, setPlatformMode] = useState<"DEMO" | "ACTUAL">("DEMO");
   const [activeTab, setActiveTab] = useState<"pending" | "active" | "changes" | "approved" | "suspended" | "rejected" | "archived">("pending");
   const [editingPropertyId, setEditingPropertyId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
@@ -89,6 +97,12 @@ export default function AdminListedProperties() {
 
   useEffect(() => {
     fetchProperties();
+    fetch("/api/data-mode", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.mode === "ACTUAL" || d?.mode === "DEMO") setPlatformMode(d.mode);
+      })
+      .catch(() => {});
   }, []);
 
   const handleApproveProperty = async (prop: Property) => {
@@ -319,6 +333,11 @@ export default function AdminListedProperties() {
   };
 
   const filterProperty = (p: Property) => {
+    const isDemo = isDemoProperty(p);
+    if (dataSourceFilter === "DEMO" && !isDemo) return false;
+    if (dataSourceFilter === "ACTUAL" && isDemo) return false;
+    if (!matchesServiceFilter(p, selectedService)) return false;
+    if (!matchesCategoryFilter(p, selectedCategory)) return false;
     const q = search.toLowerCase();
     return (
       p.title.toLowerCase().includes(q) ||
@@ -397,7 +416,7 @@ export default function AdminListedProperties() {
           <p className="text-xs text-slate-500 mt-1">Manage, verify, feature, or soft delete/restore active property listings worldwide.</p>
         </div>
         <Link
-          href="/properties/add"
+          href="/properties/add?from=admin"
           className="inline-flex items-center gap-1.5 bg-[#D4AF37] hover:bg-amber-500 text-[#0F172A] font-bold px-4 py-2 rounded-xl text-xs transition duration-150 shadow-sm shrink-0"
         >
           <Plus className="w-4 h-4" /> Add New Property
@@ -544,6 +563,49 @@ export default function AdminListedProperties() {
             className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs focus:outline-none focus:border-[#D4AF37] text-[#0F172A] transition font-medium"
           />
         </div>
+      </div>
+
+      {/* RE-Service & Category Filter Bar */}
+      <ServiceFilterBar
+        selectedService={selectedService}
+        onSelectService={setSelectedService}
+        selectedCategory={selectedCategory}
+        onSelectCategory={setSelectedCategory}
+        showCategoryFilter={true}
+      />
+
+      {/* Demo vs Actual Data Separation Bar */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 mr-1">
+            Data Separation:
+          </span>
+          {[
+            { id: "ALL", label: "All Properties" },
+            { id: "ACTUAL", label: "Actual Updated Data" },
+            { id: "DEMO", label: "Demo Data" },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setDataSourceFilter(opt.id as any)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                dataSourceFilter === opt.id
+                  ? "bg-[#0F172A] text-white shadow-xs"
+                  : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <Link
+          href="/admin/data-mode"
+          className="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition shrink-0"
+        >
+          Mode: {platformMode === "DEMO" ? "Demo Active (Actual Saved/Disabled)" : "Actual Active (Demo Disabled)"} &rarr;
+        </Link>
       </div>
 
       {/* 0. PENDING APPROVAL TABLE */}

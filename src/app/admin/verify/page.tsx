@@ -1,8 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { ShieldCheck, Check, X, Eye, AlertCircle, FileText, Send, ChevronRight } from "lucide-react";
+import { ShieldCheck, Check, X, Eye, AlertCircle, FileText, Send, ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
+import ServiceFilterBar from "@/components/common/ServiceFilterBar";
+import { matchesServiceFilter, matchesCategoryFilter } from "@/lib/serviceFilter";
 
 interface Property {
   id: string;
@@ -10,6 +12,8 @@ interface Property {
   price: number;
   transactionType: string;
   propertyType: string;
+  category?: string | null;
+  subcategory?: string | null;
   status: string;
   createdAt: string;
   locality: { name: string };
@@ -20,6 +24,9 @@ interface Property {
 export default function AdminVerificationQueue() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedService, setSelectedService] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [search, setSearch] = useState("");
 
   // Rejection modal control
   const [rejectingPropertyId, setRejectingPropertyId] = useState<string | null>(null);
@@ -73,6 +80,20 @@ export default function AdminVerificationQueue() {
     }
   };
 
+  const filteredProperties = properties.filter((p) => {
+    if (!matchesServiceFilter(p, selectedService)) return false;
+    if (!matchesCategoryFilter(p, selectedCategory)) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      return (
+        p.title.toLowerCase().includes(q) ||
+        (p.city?.name || "").toLowerCase().includes(q) ||
+        (p.locality?.name || "").toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
   if (loading) {
     return (
       <div className="flex flex-col items-center gap-3 py-10 justify-center flex-1">
@@ -101,21 +122,47 @@ export default function AdminVerificationQueue() {
         </div>
       </div>
 
-      <div className="mb-4 text-xs font-mono font-bold tracking-wider text-slate-400 uppercase">
-        {properties.length} listings awaiting review
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="text-xs font-mono font-bold tracking-wider text-slate-400 uppercase">
+            {filteredProperties.length} listings awaiting review
+          </div>
+          <div className="relative max-w-xs w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search title, city, locality..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-1.5 text-xs focus:outline-none focus:border-[#D4AF37] text-[#0F172A]"
+            />
+          </div>
+        </div>
+        <ServiceFilterBar
+          selectedService={selectedService}
+          onSelectService={setSelectedService}
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+          showCategoryFilter={true}
+          totalCount={properties.length}
+        />
       </div>
 
-      {properties.length === 0 ? (
+      {filteredProperties.length === 0 ? (
         <div className="border border-slate-200 rounded-3xl p-12 text-center max-w-md mx-auto my-8 bg-slate-50/50 shadow-2xs">
           <Check className="w-12 h-12 text-emerald-600 mx-auto mb-4" />
-          <h3 className="font-serif text-lg text-[#0F172A] font-bold mb-2">Queue is Clear</h3>
+          <h3 className="font-serif text-lg text-[#0F172A] font-bold mb-2">
+            {properties.length === 0 ? "Queue is Clear" : "No Matching Listings"}
+          </h3>
           <p className="text-xs text-slate-500 leading-relaxed">
-            All submitted property listings have been verified and processed. Good job!
+            {properties.length === 0
+              ? "All submitted property listings have been verified and processed. Good job!"
+              : "No pending listings match the selected service or category filter."}
           </p>
         </div>
       ) : (
         <div className="space-y-4">
-          {properties.map((prop) => {
+          {filteredProperties.map((prop) => {
             const coverUrl = prop.images && prop.images.length > 0
               ? prop.images[0].url
               : "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80";

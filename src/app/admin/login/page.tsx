@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
+import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ShieldAlert, Lock, Mail, Eye, EyeOff, ArrowLeft, Sparkles, CheckCircle2, AlertCircle } from "lucide-react";
@@ -19,11 +19,33 @@ function AdminLoginForm() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(urlError || "");
   const [autoFilled, setAutoFilled] = useState(false);
+  const [demoLoginEnabled, setDemoLoginEnabled] = useState(true);
+  const [showAdminPassword, setShowAdminPassword] = useState(false);
+  const [adminDemoPassword, setAdminDemoPassword] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/data-mode", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.demoLoginEnabled === "boolean") {
+          setDemoLoginEnabled(data.demoLoginEnabled);
+        }
+        if (data && typeof data.showAdminPasswordOnMainLogin === "boolean") {
+          setShowAdminPassword(data.showAdminPasswordOnMainLogin);
+        }
+        if (data && typeof data.adminDemoPassword === "string") {
+          setAdminDemoPassword(data.adminDemoPassword);
+        } else {
+          setAdminDemoPassword(null);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleFillDemo = () => {
     setForm({
       email: "admin@rentahouse.in",
-      password: "admin123",
+      password: showAdminPassword && adminDemoPassword ? adminDemoPassword : "",
     });
     setError("");
     setAutoFilled(true);
@@ -172,26 +194,44 @@ function AdminLoginForm() {
           </button>
         </form>
 
-        {/* Quick Demo Credentials Autofill Helper */}
+        {/* Quick Demo Credentials Autofill Helper (Hidden when Actual Data Mode is active) */}
         <div className="mt-6 pt-5 border-t border-slate-800 text-center">
-          <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 text-left">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
-                Default Admin Credentials
+          {demoLoginEnabled ? (
+            <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 text-left">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">
+                  Default Admin Credentials
+                </span>
+                <button
+                  type="button"
+                  onClick={handleFillDemo}
+                  className="text-[10px] font-bold text-[#D4AF37] hover:underline cursor-pointer"
+                >
+                  {autoFilled ? "✓ Credentials Filled!" : "Auto-fill"}
+                </button>
+              </div>
+              <div className="text-xs font-mono text-slate-300 space-y-1">
+                <div>Email: <span className="text-[#D4AF37]">admin@rentahouse.in</span></div>
+                <div>
+                  Password:{" "}
+                  {showAdminPassword && adminDemoPassword ? (
+                    <span className="text-slate-300">{adminDemoPassword}</span>
+                  ) : (
+                    <span className="text-slate-500">•••••••• (Hidden by Admin)</span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="bg-emerald-950/40 border border-emerald-800/60 rounded-2xl p-3.5 text-left">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-emerald-400 block">
+                Actual Data Mode Active
               </span>
-              <button
-                type="button"
-                onClick={handleFillDemo}
-                className="text-[10px] font-bold text-[#D4AF37] hover:underline cursor-pointer"
-              >
-                {autoFilled ? "✓ Credentials Filled!" : "Auto-fill"}
-              </button>
+              <p className="text-[11px] text-slate-400 mt-1">
+                Demo login auto-fill is disabled. Sign in with your Administrator credentials.
+              </p>
             </div>
-            <div className="text-xs font-mono text-slate-300 space-y-1">
-              <div>Email: <span className="text-[#D4AF37]">admin@rentahouse.in</span></div>
-              <div>Password: <span className="text-slate-400">admin123</span></div>
-            </div>
-          </div>
+          )}
 
           <div className="mt-4 text-xs text-slate-500">
             Regular buyer or seller?{" "}

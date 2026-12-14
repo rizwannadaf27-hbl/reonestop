@@ -4,8 +4,11 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { 
   Building2, Plus, Edit3, Trash, Eye, 
-  CheckCircle, Clock, AlertTriangle, ShieldCheck, XCircle 
+  CheckCircle, Clock, AlertTriangle, ShieldCheck, XCircle, Search 
 } from "lucide-react";
+import ServiceFilterBar from "@/components/common/ServiceFilterBar";
+import { matchesServiceFilter, matchesCategoryFilter } from "@/lib/serviceFilter";
+import { isDemoProperty } from "@/lib/dataMode";
 
 interface Property {
   id: string;
@@ -14,6 +17,8 @@ interface Property {
   transactionType: string;
   propertyType: string;
   status: "DRAFT" | "PENDING_VERIFICATION" | "ACTIVE" | "SUSPENDED" | "REJECTED" | "RENTED" | "SOLD" | "LEASED" | "ARCHIVED";
+  category?: string | null;
+  subcategory?: string | null;
   rejectionReason: string | null;
   viewCount: number;
   createdAt: string;
@@ -23,6 +28,11 @@ interface Property {
 export default function DashboardPropertiesPage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedService, setSelectedService] = useState("all");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [dataSourceFilter, setDataSourceFilter] = useState<"ALL" | "ACTUAL" | "DEMO">("ALL");
+  const [platformMode, setPlatformMode] = useState<"DEMO" | "ACTUAL">("DEMO");
+  const [search, setSearch] = useState("");
 
   const fetchProperties = async () => {
     try {
@@ -42,9 +52,18 @@ export default function DashboardPropertiesPage() {
   useEffect(() => {
     async function loadData() {
       try {
-        const res = await fetch("/api/dashboard/properties");
-        const data = await res.json();
+        const [propRes, modeRes] = await Promise.all([
+          fetch("/api/dashboard/properties"),
+          fetch("/api/data-mode", { cache: "no-store" }),
+        ]);
+        const data = await propRes.json();
         if (data.properties) setProperties(data.properties);
+        if (modeRes.ok) {
+          const modeData = await modeRes.json();
+          if (modeData?.mode === "ACTUAL" || modeData?.mode === "DEMO") {
+            setPlatformMode(modeData.mode);
+          }
+        }
       } catch (err) {
         console.error("Dashboard properties fetch error:", err);
       } finally {
@@ -112,6 +131,57 @@ export default function DashboardPropertiesPage() {
         </Link>
       </div>
 
+      {properties.length > 0 && (
+        <div className="space-y-3">
+          <div className="relative max-w-sm w-full">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
+              type="text"
+              placeholder="Search your listings by title..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full bg-white border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs focus:outline-none focus:border-[#D4AF37] text-[#0F172A] transition font-medium"
+            />
+          </div>
+          <ServiceFilterBar
+            selectedService={selectedService}
+            onSelectService={setSelectedService}
+            selectedCategory={selectedCategory}
+            onSelectCategory={setSelectedCategory}
+            showCategoryFilter={true}
+            onlyEnabledServices={true}
+          />
+          <div className="bg-white border border-slate-200 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 mr-1">
+                Data Type:
+              </span>
+              {[
+                { id: "ALL", label: "All" },
+                { id: "ACTUAL", label: "Actual Data" },
+                { id: "DEMO", label: "Demo Data" },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setDataSourceFilter(opt.id as any)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                    dataSourceFilter === opt.id
+                      ? "bg-[#0F172A] text-white"
+                      : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-[11px] font-mono font-bold px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
+              Platform Mode: {platformMode === "DEMO" ? "Demo Active (Actual Saved/Disabled)" : "Actual Active (Demo Disabled)"}
+            </span>
+          </div>
+        </div>
+      )}
+
       {properties.length === 0 ? (
         <div className="border border-line rounded-2xl p-12 text-center max-w-md mx-auto my-12 bg-secondary/35">
           <Building2 className="w-12 h-12 text-accent mx-auto mb-4" />
@@ -128,8 +198,29 @@ export default function DashboardPropertiesPage() {
           </Link>
         </div>
       ) : (
-        <div className="space-y-4">
-          {properties.map((prop) => {
+        (() => {
+          const filteredProperties = properties.filter((p) => {
+            const isDemo = isDemoProperty(p);
+            if (dataSourceFilter === "DEMO" && !isDemo) return false;
+            if (dataSourceFilter === "ACTUAL" && isDemo) return false;
+            if (!matchesServiceFilter(p, selectedService)) return false;
+            if (!matchesCategoryFilter(p, selectedCategory)) return false;
+            if (search.trim() && !p.title.toLowerCase().includes(search.toLowerCase())) return false;
+            return true;
+          });
+
+          if (filteredProperties.length === 0) {
+            return (
+              <div className="border border-line rounded-2xl p-10 text-center bg-white">
+                <p className="text-xs font-bold text-slate-700 mb-1">No matching properties</p>
+                <p className="text-xs text-slate-400">Try clearing or changing your service/category filter.</p>
+              </div>
+            );
+          }
+
+          return (
+            <div className="space-y-4">
+              {filteredProperties.map((prop) => {
             const statusColors: Record<string, string> = {
               DRAFT: "bg-slate-50 text-slate-500 border-slate-200",
               PENDING_VERIFICATION: "bg-amber-50 text-amber-700 border-amber-200",
@@ -238,7 +329,9 @@ export default function DashboardPropertiesPage() {
               </div>
             );
           })}
-        </div>
+            </div>
+          );
+        })()
       )}
     </div>
   );

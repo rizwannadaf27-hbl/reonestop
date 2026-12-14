@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { getPlatformDataMode, DEMO_NON_ADMIN_EMAILS } from "@/lib/dataMode";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { 
@@ -54,6 +55,8 @@ const propertyCreateSchema = z.object({
   listedBy: z.string().optional().nullable(),
   videoUrl: z.string().optional().nullable(),
   saleType: z.string().optional().nullable(),
+  category: z.string().optional().nullable(),
+  subcategory: z.string().optional().nullable(),
   state: z.string().min(2, "State is required"),
   cityId: z.string().min(1, "City is required"),
   localityId: z.string().min(1, "Locality is required"),
@@ -293,6 +296,19 @@ export async function GET(req: Request) {
       orderBy = { carpetArea: "desc" };
     }
 
+    // Enforce Demo vs Actual Data Mode for public listings
+    const dataMode = await getPlatformDataMode();
+    const demoCriteria = {
+      OR: [
+        { owner: { email: { in: DEMO_NON_ADMIN_EMAILS } } },
+        { images: { some: { url: { contains: "/images/demo/" } } } },
+      ],
+    };
+    where.AND = [
+      ...(Array.isArray(where.AND) ? where.AND : []),
+      dataMode.mode === "DEMO" ? demoCriteria : { NOT: demoCriteria },
+    ];
+
     // Execute queries in parallel to avoid sequential waits
     const [properties, totalCount] = await Promise.all([
       prisma.property.findMany({
@@ -449,6 +465,8 @@ export async function POST(req: Request) {
           listedBy: data.listedBy,
           videoUrl: data.videoUrl,
           saleType: data.saleType,
+          category: data.category,
+          subcategory: data.subcategory,
           state: data.state,
           cityId: data.cityId,
           localityId: data.localityId,

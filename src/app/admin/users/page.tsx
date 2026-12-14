@@ -8,6 +8,7 @@ import {
   MapPin, X, Star, GraduationCap, ChevronRight 
 } from "lucide-react";
 import UserDetailsModal, { FullUserDetails } from "@/components/admin/UserDetailsModal";
+import { isDemoUserEmail } from "@/lib/dataMode";
 
 interface User {
   id: string;
@@ -79,6 +80,8 @@ export default function AdminUsersPage() {
   const [actionLoading, setActionLoading] = useState(false);
 
   // Role Filter states (ILMIKA Feature)
+  const [dataSourceFilter, setDataSourceFilter] = useState<"ALL" | "ACTUAL" | "DEMO">("ALL");
+  const [platformMode, setPlatformMode] = useState<"DEMO" | "ACTUAL">("DEMO");
   const [pendingRoleFilter, setPendingRoleFilter] = useState<"ALL" | "USER" | "AGENT" | "OWNER" | "ADMIN">("ALL");
   const [approvedRoleFilter, setApprovedRoleFilter] = useState<"ALL" | "USER" | "AGENT" | "OWNER" | "ADMIN">("ALL");
   const [suspendedRoleFilter, setSuspendedRoleFilter] = useState<"ALL" | "USER" | "AGENT" | "OWNER" | "ADMIN">("ALL");
@@ -124,6 +127,12 @@ export default function AdminUsersPage() {
 
   useEffect(() => {
     fetchUsers();
+    fetch("/api/data-mode", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.mode === "ACTUAL" || d?.mode === "DEMO") setPlatformMode(d.mode);
+      })
+      .catch(() => {});
   }, []);
 
   const handleOpenUserProperties = async (u: User) => {
@@ -328,11 +337,16 @@ export default function AdminUsersPage() {
     }
   };
 
-  const filtered = users.filter(u => 
-    u.name.toLowerCase().includes(search.toLowerCase()) ||
-    u.email.toLowerCase().includes(search.toLowerCase()) ||
-    (u.phone && u.phone.includes(search))
-  );
+  const filtered = users.filter(u => {
+    const isDemo = isDemoUserEmail(u.email);
+    if (dataSourceFilter === "DEMO" && !isDemo) return false;
+    if (dataSourceFilter === "ACTUAL" && isDemo) return false;
+    return (
+      u.name.toLowerCase().includes(search.toLowerCase()) ||
+      u.email.toLowerCase().includes(search.toLowerCase()) ||
+      (u.phone && u.phone.includes(search))
+    );
+  });
 
   const pendingUsers = filtered.filter(u => !u.isApproved && !u.isSuspended);
   const pendingStudentCount = pendingUsers.filter(u => u.role === "USER").length;
@@ -405,16 +419,27 @@ export default function AdminUsersPage() {
           <span className="text-[11px] font-bold text-secondary bg-primary shadow-xs px-2.5 py-1 rounded border border-primary tracking-wider">{displayId}</span>
         </td>
         <td className="p-4">
-          <button
-            type="button"
-            onClick={() => setSelectedUserForDetails(u)}
-            className="font-semibold text-primary hover:text-accent transition text-left cursor-pointer group flex items-center gap-1.5 focus:outline-none"
-            title="Click to view and edit user details"
-          >
-            <span className="group-hover:underline">
-              {u.name.replace(/\s*\([^)]*\)/g, "").trim()}
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setSelectedUserForDetails(u)}
+              className="font-semibold text-primary hover:text-accent transition text-left cursor-pointer group flex items-center gap-1.5 focus:outline-none"
+              title="Click to view and edit user details"
+            >
+              <span className="group-hover:underline">
+                {u.name.replace(/\s*\([^)]*\)/g, "").trim()}
+              </span>
+            </button>
+            <span
+              className={`text-[9px] font-mono font-bold px-2 py-0.5 rounded-full uppercase ${
+                isDemoUserEmail(u.email)
+                  ? "bg-amber-100 text-amber-800 border border-amber-200"
+                  : "bg-emerald-100 text-emerald-800 border border-emerald-200"
+              }`}
+            >
+              {isDemoUserEmail(u.email) ? "DEMO LOGIN" : "ACTUAL USER"}
             </span>
-          </button>
+          </div>
           <div className="flex items-center gap-2 mt-0.5">
             <p className="text-[10px] font-mono text-slate-400">Joined: {dateStr}</p>
             <button
@@ -583,6 +608,40 @@ export default function AdminUsersPage() {
             className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-2 text-xs text-[#0F172A] focus:outline-none focus:border-[#D4AF37] font-medium transition"
           />
         </div>
+      </div>
+
+      {/* Demo vs Actual Login Separation Bar */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-3.5 flex flex-col md:flex-row items-start md:items-center justify-between gap-3 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 mr-1">
+            Account Separation:
+          </span>
+          {[
+            { id: "ALL", label: `All Accounts (${users.length})` },
+            { id: "ACTUAL", label: `Actual Users & Logins (${users.filter(u => !isDemoUserEmail(u.email)).length})` },
+            { id: "DEMO", label: `Demo Logins (${users.filter(u => isDemoUserEmail(u.email)).length})` },
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => setDataSourceFilter(opt.id as any)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
+                dataSourceFilter === opt.id
+                  ? "bg-[#0F172A] text-white shadow-xs"
+                  : "bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <Link
+          href="/admin/data-mode"
+          className="text-[11px] font-bold px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition shrink-0"
+        >
+          Mode: {platformMode === "DEMO" ? "Demo Active (Actual Saved/Disabled)" : "Actual Active (Demo Disabled)"} &rarr;
+        </Link>
       </div>
 
       {/* 🔴 Pending Approval Section with Role Filter Pills */}

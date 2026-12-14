@@ -5,9 +5,18 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Home, MapPin, Building2, Check, ChevronRight, ChevronLeft, 
-  Plus, Trash, Upload, Camera, AlertCircle, Eye, ShieldCheck 
+  Plus, Trash, Upload, Camera, AlertCircle, Eye, ShieldCheck,
+  Map, Factory, Key, Building, Users, Wrench, FileText, Scale, BadgeCheck, CheckCircle2
 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
+import {
+  DEFAULT_RE_SERVICES,
+  PROPERTY_CATEGORIES,
+  PropertyCategoryKey,
+  ServiceOption,
+  getTransactionTypeForService,
+  normalizeServiceSlug,
+} from "@/lib/serviceFilter";
 
 // Types matching database structures
 interface City {
@@ -50,6 +59,9 @@ export default function AddPropertyPage() {
 
   // Wizard state
   const [step, setStep] = useState(1);
+  const [enabledServices, setEnabledServices] = useState<ServiceOption[]>(DEFAULT_RE_SERVICES);
+  const [selectedService, setSelectedService] = useState<string>("renting");
+  const [selectedCategory, setSelectedCategory] = useState<PropertyCategoryKey>("houses");
 
   // Complete 12-step form state
   const [formData, setFormData] = useState({
@@ -59,6 +71,8 @@ export default function AddPropertyPage() {
     
     // Step 2: Property Type
     propertyType: "APARTMENT",
+    category: "House",
+    subcategory: "Apartment Flat",
 
     // Step 3: Location
     state: "Karnataka",
@@ -123,16 +137,36 @@ export default function AddPropertyPage() {
   useEffect(() => {
     async function fetchData() {
       try {
-        const [citiesRes, amenitiesRes] = await Promise.all([
+        const [citiesRes, amenitiesRes, servicesRes, comingSoonRes] = await Promise.all([
           fetch("/api/cities"),
           fetch("/api/amenities"),
+          fetch("/api/services"),
+          fetch("/api/coming-soon/status", { cache: "no-store" }),
         ]);
 
         const citiesData = await citiesRes.json();
         const amenitiesData = await amenitiesRes.json();
+        const servicesData = await servicesRes.json().catch(() => ({}));
+        const comingSoonData = await comingSoonRes.json().catch(() => ({}));
 
         if (citiesData.cities) setCities(citiesData.cities);
         if (amenitiesData.amenities) setAllAmenities(amenitiesData.amenities);
+
+        if (Array.isArray(servicesData.services) && servicesData.services.length > 0) {
+          const csStatuses = comingSoonData.statuses || {};
+          const activeList = servicesData.services.filter((s: ServiceOption) => {
+            if (s.isActive === false) return false;
+            let csKey = s.slug.toLowerCase().replace(/_/g, "-");
+            if (csKey === "pg") csKey = "pg-sharing";
+            return csStatuses[csKey]?.effective !== true;
+          });
+          if (activeList.length > 0) {
+            setEnabledServices(activeList);
+            const firstSlug = normalizeServiceSlug(activeList[0].slug);
+            setSelectedService(firstSlug);
+            setFormData(prev => ({ ...prev, transactionType: getTransactionTypeForService(firstSlug) }));
+          }
+        }
 
         // Preselect first city if no draft exists
         const savedDraft = localStorage.getItem("property_post_draft");
@@ -525,12 +559,16 @@ export default function AddPropertyPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to submit property");
 
-      // Successfully submitted as DRAFT - clear draft from local storage & redirect to dashboard list
+      // Successfully submitted as DRAFT - clear draft from local storage & redirect
       try {
         localStorage.removeItem("property_post_draft");
         localStorage.removeItem("property_post_step");
       } catch (e) {}
-      router.push("/dashboard/properties");
+      if (typeof window !== "undefined" && window.location.search.includes("from=admin")) {
+        router.push("/admin/properties");
+      } else {
+        router.push("/dashboard/properties");
+      }
     } catch (err: any) {
       console.error("Listing creation error:", err);
       setErrorMsg(err.message || "An unexpected error occurred while posting.");
@@ -607,31 +645,90 @@ export default function AddPropertyPage() {
                 transition={{ duration: 0.2 }}
                 className="space-y-6"
               >
-                {/* STEP 1: TRANSACTION TYPE */}
+                {/* STEP 1: ENABLED RE-SERVICES SELECTION */}
                 {step === 1 && (
-                  <div>
-                    <h2 className="font-serif text-2xl text-primary mb-2">What is the transaction purpose?</h2>
-                    <p className="text-sm text-slate-500 mb-6">Choose if you want to rent out, sell, or lease this property.</p>
-                    <div className="grid grid-cols-3 gap-4">
-                      {["RENT", "SALE", "LEASE"].map((type) => (
-                        <button
-                          key={type}
-                          type="button"
-                          onClick={() => setFormData(prev => ({ ...prev, transactionType: type }))}
-                          className={`py-6 rounded-xl border text-center font-medium transition cursor-pointer flex flex-col items-center justify-center gap-2 ${
-                            formData.transactionType === type
-                              ? "border-accent bg-accent/5 text-primary ring-2 ring-accent"
-                              : "border-line bg-secondary hover:bg-paper text-slate-700"
-                          }`}
-                        >
-                          <Building2 className="w-6 h-6" />
-                          <span>{type === "RENT" ? "Rent out" : type === "SALE" ? "Sell" : "Lease"}</span>
-                        </button>
-                      ))}
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-700">
+                          Step 1 of 12
+                        </span>
+                        <h2 className="font-serif text-2xl text-primary font-bold mt-0.5">
+                          Select Enabled RE-Service
+                        </h2>
+                        <p className="text-sm text-slate-500 mt-1">
+                          Choose from currently active services to configure the property listing workflow.
+                        </p>
+                      </div>
+                      <span className="text-xs font-mono text-slate-400 shrink-0">
+                        {enabledServices.length} Enabled Services
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+                      {enabledServices.map((svc) => {
+                        const norm = normalizeServiceSlug(svc.slug);
+                        const isSelected = selectedService === norm;
+                        const SERVICE_ICON_MAP: Record<string, React.ElementType> = {
+                          buying: Home,
+                          selling: BadgeCheck,
+                          renting: Key,
+                          leasing: Building,
+                          pg_sharing: Users,
+                          maintenance: Wrench,
+                          inspection: ShieldCheck,
+                          document_drafting: FileText,
+                          documentation: CheckCircle2,
+                          legal_reference: Scale,
+                        };
+                        const SvcIcon = SERVICE_ICON_MAP[norm] || Building2;
+
+                        return (
+                          <button
+                            key={svc.id || svc.slug}
+                            type="button"
+                            onClick={() => {
+                              const nextTx = getTransactionTypeForService(norm);
+                              setSelectedService(norm);
+                              if (norm === "pg_sharing") {
+                                setSelectedCategory("houses");
+                                setFormData(prev => ({
+                                  ...prev,
+                                  transactionType: nextTx,
+                                  category: "House",
+                                  subcategory: "PG Room",
+                                  propertyType: "PG",
+                                }));
+                              } else {
+                                setFormData(prev => ({ ...prev, transactionType: nextTx }));
+                              }
+                            }}
+                            className={`p-4 rounded-2xl border text-left transition cursor-pointer flex flex-col gap-2.5 ${
+                              isSelected
+                                ? "border-[#D4AF37] bg-amber-50/50 ring-2 ring-[#D4AF37]/40 shadow-xs"
+                                : "border-slate-200 bg-white hover:bg-slate-50"
+                            }`}
+                          >
+                            <div
+                              className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                                isSelected ? "bg-[#D4AF37] text-[#0F172A]" : "bg-slate-100 text-slate-600"
+                              }`}
+                            >
+                              <SvcIcon className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <div className="text-sm font-bold text-[#0F172A]">{svc.name}</div>
+                              <div className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
+                                {getTransactionTypeForService(norm)} Workflow
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
 
                     {formData.transactionType === "SALE" && (
-                      <div className="mt-6 border-t border-line pt-6 text-left">
+                      <div className="mt-4 border-t border-line pt-5 text-left">
                         <label className="block text-xs font-semibold text-slate-600 mb-1.5">How do you want to sell?</label>
                         <select
                           name="saleType"
@@ -647,93 +744,126 @@ export default function AddPropertyPage() {
                   </div>
                 )}
 
-                {/* STEP 2: PROPERTY TYPE */}
+                {/* STEP 2: PROPERTY CATEGORY & SUBCATEGORY (MATCHING WORKFLOW CARDS) */}
                 {step === 2 && (
-                  <div>
-                    <h2 className="font-serif text-2xl text-primary mb-2">Select the type of property</h2>
-                    <p className="text-sm text-slate-500 mb-6">Grouped into residential, commercial, and co-living categories.</p>
-                    
-                    <div className="space-y-6">
-                      <div>
-                        <h3 className="text-xs font-mono tracking-wider text-slate-400 uppercase mb-3">Residential</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                          {["APARTMENT", "INDEPENDENT_HOUSE", "VILLA", "STUDIO_APARTMENT", "PENTHOUSE", "BUILDER_FLOOR", "FARM_HOUSE"].map(type => (
-                            <button
-                              key={type}
-                              type="button"
-                              onClick={() => setFormData(prev => ({ ...prev, propertyType: type }))}
-                              className={`py-3 px-4 rounded-lg border text-sm text-left transition cursor-pointer ${
-                                formData.propertyType === type
-                                  ? "border-accent bg-accent/5 text-primary font-medium"
-                                  : "border-line hover:bg-secondary text-slate-700"
-                              }`}
-                            >
-                              {type.replace(/_/g, " ")}
-                            </button>
-                          ))}
+                  <div className="space-y-6">
+                    {/* Sector Cards */}
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-700">
+                            Step 2 of 12
+                          </span>
+                          <h2 className="font-serif text-2xl text-primary font-bold mt-0.5">
+                            Select Property Category
+                          </h2>
                         </div>
+                        <span className="text-xs font-mono text-slate-400">4 Real Estate Sectors</span>
                       </div>
 
-                      <div>
-                        <h3 className="text-xs font-mono tracking-wider text-slate-400 uppercase mb-3">PG / Co-Living</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                          {["PG", "CO_LIVING", "SHARED_ROOM"].map(type => (
-                            <button
-                              key={type}
-                              type="button"
-                              onClick={() => setFormData(prev => ({ ...prev, propertyType: type }))}
-                              className={`py-3 px-4 rounded-lg border text-sm text-left transition cursor-pointer ${
-                                formData.propertyType === type
-                                  ? "border-accent bg-accent/5 text-primary font-medium"
-                                  : "border-line hover:bg-secondary text-slate-700"
-                              }`}
-                            >
-                              {type.replace(/_/g, " ")}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                        {PROPERTY_CATEGORIES.map((cat) => {
+                          const CAT_ICON_MAP: Record<string, React.ElementType> = {
+                            houses: Home,
+                            lands: Map,
+                            industrial: Factory,
+                            commercial: Building2,
+                          };
+                          const CatIcon = CAT_ICON_MAP[cat.key] || Home;
+                          const isCatActive = selectedCategory === cat.key;
 
-                      <div>
-                        <h3 className="text-xs font-mono tracking-wider text-slate-400 uppercase mb-3">Commercial</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                          {["OFFICE_SPACE", "COWORKING_SPACE", "SHOP", "SHOWROOM", "WAREHOUSE", "INDUSTRIAL_PROPERTY", "COMMERCIAL_LAND", "RESORT", "INDUSTRIAL_SITE", "INDUSTRIAL_BUILDING", "HOTEL", "COMMERCIAL_COMPLEX"].map(type => (
+                          return (
                             <button
-                              key={type}
+                              key={cat.key}
                               type="button"
-                              onClick={() => setFormData(prev => ({ ...prev, propertyType: type }))}
-                              className={`py-3 px-4 rounded-lg border text-sm text-left transition cursor-pointer ${
-                                formData.propertyType === type
-                                  ? "border-accent bg-accent/5 text-primary font-medium"
-                                  : "border-line hover:bg-secondary text-slate-700"
+                              onClick={() => {
+                                setSelectedCategory(cat.key);
+                                const firstSub = cat.subcategories[0];
+                                setFormData(prev => ({
+                                  ...prev,
+                                  category: cat.dbCategory,
+                                  subcategory: firstSub.label,
+                                  propertyType: firstSub.propertyType,
+                                }));
+                              }}
+                              className={`p-4 rounded-2xl border text-left transition cursor-pointer flex flex-col gap-3 ${
+                                isCatActive
+                                  ? "border-[#D4AF37] bg-amber-50/40 ring-2 ring-[#D4AF37]/40 shadow-xs"
+                                  : "border-slate-200 bg-white hover:bg-slate-50"
                               }`}
                             >
-                              {type.replace(/_/g, " ")}
+                              <div
+                                className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                                  isCatActive ? "bg-[#D4AF37] text-[#0F172A]" : "bg-slate-100 text-slate-600"
+                                }`}
+                              >
+                                <CatIcon className="w-5 h-5" />
+                              </div>
+                              <div>
+                                <div className="text-sm font-bold text-[#0F172A]">{cat.label}</div>
+                                <div className="text-[11px] text-slate-500 mt-0.5">{cat.subtitle}</div>
+                              </div>
                             </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <h3 className="text-xs font-mono tracking-wider text-slate-400 uppercase mb-3">Plots & Land</h3>
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                          {["PLOT", "RESIDENTIAL_PLOT", "AGRICULTURE_LAND", "DEVELOPER_SITE"].map(type => (
-                            <button
-                              key={type}
-                              type="button"
-                              onClick={() => setFormData(prev => ({ ...prev, propertyType: type }))}
-                              className={`py-3 px-4 rounded-lg border text-sm text-left transition cursor-pointer ${
-                                formData.propertyType === type
-                                  ? "border-accent bg-accent/5 text-primary font-medium"
-                                  : "border-line hover:bg-secondary text-slate-700"
-                              }`}
-                            >
-                              {type.replace(/_/g, " ")}
-                            </button>
-                          ))}
-                        </div>
+                          );
+                        })}
                       </div>
                     </div>
+
+                    {/* Subcategory Pills */}
+                    {(() => {
+                      const activeCat =
+                        PROPERTY_CATEGORIES.find(c => c.key === selectedCategory) || PROPERTY_CATEGORIES[0];
+                      const extraPgSubs =
+                        activeCat.key === "houses" && selectedService === "pg_sharing"
+                          ? [
+                              { label: "PG Room", propertyType: "PG" },
+                              { label: "Co-Living", propertyType: "CO_LIVING" },
+                              { label: "Shared Room", propertyType: "SHARED_ROOM" },
+                            ]
+                          : [];
+                      const allSubs = [...activeCat.subcategories, ...extraPgSubs];
+
+                      return (
+                        <div className="pt-5 border-t border-slate-200 space-y-3">
+                          <h3 className="font-serif text-lg font-bold text-[#0F172A]">
+                            Define Specifications for {activeCat.label.toUpperCase()}
+                          </h3>
+                          <div>
+                            <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+                              Property Subcategory *
+                            </label>
+                            <div className="flex flex-wrap gap-2">
+                              {allSubs.map((sub) => {
+                                const isSubActive =
+                                  formData.propertyType === sub.propertyType &&
+                                  (formData.subcategory === sub.label || !formData.subcategory);
+                                return (
+                                  <button
+                                    key={`${sub.propertyType}-${sub.label}`}
+                                    type="button"
+                                    onClick={() =>
+                                      setFormData(prev => ({
+                                        ...prev,
+                                        category: activeCat.dbCategory,
+                                        subcategory: sub.label,
+                                        propertyType: sub.propertyType,
+                                      }))
+                                    }
+                                    className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                                      isSubActive || formData.propertyType === sub.propertyType
+                                        ? "bg-[#0F172A] text-white shadow-xs"
+                                        : "bg-slate-50 text-slate-700 border border-slate-200 hover:bg-slate-100"
+                                    }`}
+                                  >
+                                    {sub.label}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
                 )}
 

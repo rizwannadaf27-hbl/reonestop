@@ -2,10 +2,12 @@
 
 import React, { useState, useEffect } from "react";
 import { User, ShieldCheck, Mail, Phone, Award, FileText, CheckCircle2, AlertCircle } from "lucide-react";
+import { isDemoUserEmail } from "@/lib/dataMode";
 
 export default function DashboardProfilePage() {
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [platformMode, setPlatformMode] = useState<"DEMO" | "ACTUAL">("DEMO");
   const [form, setForm] = useState({
     name: "",
     phone: "",
@@ -22,7 +24,10 @@ export default function DashboardProfilePage() {
   useEffect(() => {
     async function loadProfile() {
       try {
-        const res = await fetch("/api/dashboard/profile");
+        const [res, modeRes] = await Promise.all([
+          fetch("/api/dashboard/profile"),
+          fetch("/api/data-mode", { cache: "no-store" }),
+        ]);
         if (res.ok) {
           const data = await res.json();
           setProfile(data.profile);
@@ -34,6 +39,12 @@ export default function DashboardProfilePage() {
             experienceYears: data.profile.agentProfile?.experienceYears || 0,
             bio: data.profile.agentProfile?.bio || "",
           });
+        }
+        if (modeRes.ok) {
+          const modeData = await modeRes.json();
+          if (modeData?.mode === "ACTUAL" || modeData?.mode === "DEMO") {
+            setPlatformMode(modeData.mode);
+          }
         }
       } catch (err) {
         console.error(err);
@@ -87,12 +98,32 @@ export default function DashboardProfilePage() {
   if (!profile) return null;
 
   const isAgent = profile.role === "AGENT";
+  const isDemoAccount = isDemoUserEmail(profile.email);
 
   return (
     <div className="space-y-6 text-left max-w-2xl">
       <div>
         <h2 className="font-serif text-xl sm:text-2xl text-primary font-semibold">My Profile</h2>
         <p className="text-xs text-slate-500 mt-1">Update your account details and professional info.</p>
+      </div>
+
+      {/* Demo vs Actual Account Separation Banner */}
+      <div className="bg-white border border-line rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          <span
+            className={`text-[10px] font-mono font-bold px-2.5 py-1 rounded-full uppercase ${
+              isDemoAccount
+                ? "bg-amber-100 text-amber-800 border border-amber-200"
+                : "bg-emerald-100 text-emerald-800 border border-emerald-200"
+            }`}
+          >
+            {isDemoAccount ? "DEMO LOGIN ACCOUNT" : "ACTUAL USER / OWNER / AGENT ACCOUNT"}
+          </span>
+          <span className="text-xs text-slate-600 font-medium">{profile.email}</span>
+        </div>
+        <span className="text-[11px] font-mono text-slate-500">
+          Active Mode: <strong className="text-primary">{platformMode === "DEMO" ? "Demo Mode" : "Actual Data Mode"}</strong>
+        </span>
       </div>
 
       {submitSuccess && (

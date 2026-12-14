@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { MessageSquare, Phone, CalendarRange, CheckCircle2, Clock, Filter, AlertCircle, RefreshCw, UserCheck, Search, ShieldAlert } from "lucide-react";
 import Link from "next/link";
+import ServiceFilterBar from "@/components/common/ServiceFilterBar";
+import { matchesInquiryServiceFilter } from "@/lib/serviceFilter";
 
 interface EnquiryItem {
   id: string;
@@ -62,6 +64,7 @@ interface AdminAlertItem {
 
 export default function AdminInquiriesPage() {
   const [activeFilter, setActiveFilter] = useState<"ALL" | "CALLBACK" | "ENQUIRY" | "TOUR" | "SEEKER" | "FEEDBACK">("ALL");
+  const [selectedService, setSelectedService] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [enquiries, setEnquiries] = useState<EnquiryItem[]>([]);
@@ -204,12 +207,22 @@ export default function AdminInquiriesPage() {
     return { city, typeStr, purposeStr, searchPath };
   };
 
-  // Categorize items
-  const callbackEnquiries = enquiries.filter(e => e.message.includes("Callback Request"));
-  const generalEnquiries = enquiries.filter(e => !e.message.includes("Callback Request"));
+  // Categorize items & apply RE-Service filter
+  const serviceFilteredEnquiries = enquiries.filter(e =>
+    matchesInquiryServiceFilter(`${e.message} ${e.property?.title || ""}`, e.property?.transactionType, null, selectedService)
+  );
+  const serviceFilteredVisits = visits.filter(v =>
+    matchesInquiryServiceFilter(`${v.message || ""} ${v.property?.title || ""}`, v.property?.transactionType, null, selectedService)
+  );
+  const serviceFilteredAlerts = adminAlerts.filter(a =>
+    matchesInquiryServiceFilter(a.message, null, null, selectedService)
+  );
 
-  const seekerAlerts = adminAlerts.filter(a => a.message.includes("Purpose:") || a.message.includes("Type:") || a.message.includes("Budget:"));
-  const feedbackAlerts = adminAlerts.filter(a => !a.message.includes("Purpose:") && !a.message.includes("Type:") && !a.message.includes("Budget:"));
+  const callbackEnquiries = serviceFilteredEnquiries.filter(e => e.message.includes("Callback Request"));
+  const generalEnquiries = serviceFilteredEnquiries.filter(e => !e.message.includes("Callback Request"));
+
+  const seekerAlerts = serviceFilteredAlerts.filter(a => a.message.includes("Purpose:") || a.message.includes("Type:") || a.message.includes("Budget:"));
+  const feedbackAlerts = serviceFilteredAlerts.filter(a => !a.message.includes("Purpose:") && !a.message.includes("Type:") && !a.message.includes("Budget:"));
 
   const matchesSearch = (text: string) => {
     if (!searchQuery.trim()) return true;
@@ -241,10 +254,10 @@ export default function AdminInquiriesPage() {
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white p-3 border border-line rounded-2xl shadow-xs">
         <div className="flex flex-wrap gap-1.5 text-xs font-medium">
           {[
-            { id: "ALL", label: `All Requests (${enquiries.length + visits.length + adminAlerts.length})` },
+            { id: "ALL", label: `All Requests (${serviceFilteredEnquiries.length + serviceFilteredVisits.length + serviceFilteredAlerts.length})` },
             { id: "CALLBACK", label: `Callbacks (${callbackEnquiries.length})` },
             { id: "ENQUIRY", label: `Enquiries (${generalEnquiries.length})` },
-            { id: "TOUR", label: `Tour Visits (${visits.length})` },
+            { id: "TOUR", label: `Tour Visits (${serviceFilteredVisits.length})` },
             { id: "SEEKER", label: `Custom Requirements (${seekerAlerts.length})` },
             { id: "FEEDBACK", label: `User Feedback (${feedbackAlerts.length})` },
           ].map(tab => (
@@ -273,6 +286,13 @@ export default function AdminInquiriesPage() {
           />
         </div>
       </div>
+
+      {/* RE-Service Filter Bar */}
+      <ServiceFilterBar
+        selectedService={selectedService}
+        onSelectService={setSelectedService}
+        totalCount={enquiries.length + visits.length + adminAlerts.length}
+      />
 
       {loading ? (
         <div className="flex flex-col items-center gap-3 py-12 justify-center flex-1">
@@ -431,14 +451,14 @@ export default function AdminInquiriesPage() {
           )}
 
           {/* 3. TOUR VISITS */}
-          {(activeFilter === "ALL" || activeFilter === "TOUR") && visits.length > 0 && (
+          {(activeFilter === "ALL" || activeFilter === "TOUR") && serviceFilteredVisits.length > 0 && (
             <div className="space-y-3 pt-2">
               <h3 className="text-xs font-bold text-slate-400 font-mono tracking-wider uppercase flex items-center gap-1.5">
-                <CalendarRange className="w-3.5 h-3.5 text-accent" /> Property Tour Visits ({visits.length})
+                <CalendarRange className="w-3.5 h-3.5 text-accent" /> Property Tour Visits ({serviceFilteredVisits.length})
               </h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {visits
+                {serviceFilteredVisits
                   .filter(item => matchesSearch(`${item.visitor?.name} ${item.visitor?.phone} ${item.property?.title}`))
                   .map(item => (
                     <div key={item.id} className="bg-white border border-line rounded-2xl p-4 shadow-xs space-y-2.5">

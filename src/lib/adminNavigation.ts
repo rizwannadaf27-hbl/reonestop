@@ -12,6 +12,7 @@ import {
   AlertTriangle,
   Sliders,
   Settings,
+  KeyRound,
   LucideIcon,
 } from "lucide-react";
 
@@ -119,6 +120,16 @@ export const ADMIN_NAVIGATION_SECTIONS: AdminNavSection[] = [
         groupId: "property-setting",
         superAdminOnly: true,
       },
+      {
+        id: "nav-data-mode",
+        name: "Demo vs Actual Data",
+        path: "/admin/data-mode",
+        icon: Sliders,
+        destinationTitle: "Demo vs Actual Data & Login Control",
+        group: "Property Setting",
+        groupId: "property-setting",
+        superAdminOnly: true,
+      },
     ],
   },
 
@@ -200,6 +211,15 @@ export const ADMIN_NAVIGATION_SECTIONS: AdminNavSection[] = [
         group: "Global",
         groupId: "global-bottom",
         superAdminOnly: true,
+      },
+      {
+        id: "nav-admin-security",
+        name: "Admin Security & Password",
+        path: "/admin/security",
+        icon: KeyRound,
+        destinationTitle: "Admin Password & Login Visibility",
+        group: "Global",
+        groupId: "global-bottom",
       },
     ],
   },

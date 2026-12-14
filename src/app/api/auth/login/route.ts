@@ -3,6 +3,8 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { comparePassword, signToken } from "@/lib/auth";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { getPlatformDataMode, isDemoNonAdminEmail, isDemoUserEmail } from "@/lib/dataMode";
+import { isSuperAdmin } from "@/lib/permissions";
 
 const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -69,6 +71,23 @@ export async function POST(req: Request) {
         { error: "Your account is pending admin approval." },
         { status: 403 }
       );
+    }
+
+    // Enforce Super Admin Demo vs Actual Data Mode
+    const dataMode = await getPlatformDataMode();
+    if (!isSuperAdmin(user)) {
+      if (dataMode.mode === "ACTUAL" && isDemoNonAdminEmail(user.email)) {
+        return NextResponse.json(
+          { error: "Demo login is disabled because Actual Data Mode is enabled. Please sign in with your actual account." },
+          { status: 403 }
+        );
+      }
+      if (dataMode.mode === "DEMO" && !isDemoUserEmail(user.email)) {
+        return NextResponse.json(
+          { error: "Actual user/owner/agent logins are saved and disabled while Demo Mode is active." },
+          { status: 403 }
+        );
+      }
     }
 
     // Sign JWT token
