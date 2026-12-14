@@ -6,6 +6,9 @@ import { prisma } from "@/lib/prisma";
 import { Star } from "lucide-react";
 import InnerDynamicLayout from "@/components/ads/InnerDynamicLayout";
 import { getInitialAds } from "@/lib/ads";
+import { getPlatformDataMode, getUserDataModeWhere } from "@/lib/dataMode";
+
+export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Agents - Re One Stop Page",
@@ -13,12 +16,14 @@ export const metadata = {
 };
 
 export default async function AgentsPage() {
+  const dataMode = await getPlatformDataMode();
   const agents = await prisma.user.findMany({
     where: {
       role: { in: ["AGENT", "OWNER"] },
       isApproved: true,
       isSuspended: false,
       agentProfile: { isFeatured: true },
+      ...getUserDataModeWhere(dataMode.mode),
     },
     include: { agentProfile: true },
     orderBy: { createdAt: "desc" },

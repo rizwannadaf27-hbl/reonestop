@@ -30,7 +30,13 @@ const SERVICE_ICONS: Record<string, React.ElementType> = {
   legal_reference: Scale,
 };
 
-export default function HomeReServicesSection({ services }: { services: ReServiceData[] }) {
+export default function HomeReServicesSection({
+  services,
+  sectionHeader,
+}: {
+  services: ReServiceData[];
+  sectionHeader?: { badge: string; heading: string; subtitle: string };
+}) {
   const [comingSoonStatuses, setComingSoonStatuses] = useState<Record<string, { effective: boolean }>>({});
 
   useEffect(() => {
@@ -70,13 +76,14 @@ export default function HomeReServicesSection({ services }: { services: ReServic
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent/10 border border-accent/25 text-accent text-xs font-bold font-mono tracking-wider uppercase">
-              <Sparkles className="w-3.5 h-3.5" /> RE-Services Suite
+              <Sparkles className="w-3.5 h-3.5" /> {sectionHeader?.badge || "RE-Services Suite"}
             </div>
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-primary tracking-tight">
-              Comprehensive Real Estate Services
+              {sectionHeader?.heading || "Comprehensive Real Estate Services"}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 max-w-2xl font-medium">
-              Explore our dynamic suite of end-to-end property solutions. Managed by assigned specialists with full administrative and legal backing.
+              {sectionHeader?.subtitle ||
+                "Explore our dynamic suite of end-to-end property solutions. Managed by assigned specialists with full administrative and legal backing."}
             </p>
           </div>
 

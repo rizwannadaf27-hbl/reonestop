@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { getPlatformDataMode } from "@/lib/dataMode";
 
 export async function getInitialAds(page: "home" | "properties" | "property_detail" | "inner" = "inner") {
   try {
@@ -13,10 +14,11 @@ export async function getInitialAds(page: "home" | "properties" | "property_deta
       placementCondition = { in: ["INNER_ONLY", "PROPERTIES_ONLY", "PROPERTY_DETAIL_ONLY", "BOTH"] };
     }
 
-    const testModeSetting = await prisma.systemSetting.findUnique({
-      where: { key: "ads_test_mode" },
-    });
-    const isTestMode = testModeSetting?.value === "true";
+    const [testModeSetting, dataMode] = await Promise.all([
+      prisma.systemSetting.findUnique({ where: { key: "ads_test_mode" } }),
+      getPlatformDataMode(),
+    ]);
+    const isTestMode = dataMode.mode === "DEMO" && testModeSetting?.value === "true";
 
     const ads = await prisma.advertisement.findMany({
       where: {

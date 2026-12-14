@@ -144,3 +144,39 @@ export async function getAdminPasswordVisibilitySetting(): Promise<{
     updatedByEmail: null,
   };
 }
+
+/**
+ * Reusable Prisma `where` clause to isolate Demo vs Actual properties.
+ * In ACTUAL mode, all demo-owned or demo-image properties are excluded.
+ */
+export function getPropertyDataModeWhere(mode: PlatformDataMode) {
+  const demoCriteria = {
+    OR: [
+      { owner: { email: { in: DEMO_NON_ADMIN_EMAILS } } },
+      { images: { some: { url: { contains: "/images/demo/" } } } },
+    ],
+  };
+  return mode === "DEMO" ? demoCriteria : { NOT: demoCriteria };
+}
+
+/**
+ * Reusable Prisma `where` clause to isolate Demo vs Actual user/agent/owner accounts.
+ */
+export function getUserDataModeWhere(mode: PlatformDataMode) {
+  return mode === "DEMO"
+    ? { email: { in: ALL_DEMO_EMAILS } }
+    : { email: { notIn: ALL_DEMO_EMAILS } };
+}
+
+/**
+ * Reusable Prisma `where` clause to isolate Demo vs Actual seeker requirements.
+ */
+export function getRequirementDataModeWhere(mode: PlatformDataMode) {
+  const demoReqCriteria = {
+    OR: [
+      { email: { in: ALL_DEMO_EMAILS } },
+      { user: { email: { in: ALL_DEMO_EMAILS } } },
+    ],
+  };
+  return mode === "DEMO" ? demoReqCriteria : { NOT: demoReqCriteria };
+}

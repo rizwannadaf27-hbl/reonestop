@@ -4,11 +4,28 @@ import React from "react";
 import Link from "next/link";
 import { 
   Sliders, FileText, PhoneCall, Sparkles, ArrowRight, ExternalLink, 
-  CheckCircle2, ShieldCheck, Layers, Eye, Clock, Megaphone
+  CheckCircle2, ShieldCheck, Layers, Eye, Clock, Megaphone, Home
 } from "lucide-react";
 
 export default function HomePageSettingsHubPage() {
   const cmsPages = [
+    {
+      id: "home",
+      name: "Home Page",
+      path: "/admin/site-settings/home",
+      publicUrl: "/",
+      icon: Home,
+      tag: "Main Landing Page",
+      description: "Edit every section of the main Home page including Hero text, 4 sector pictures, city cover images, section headings, Why Choose Us, testimonials, and CTA.",
+      features: [
+        "Hero title, tagline, subtitle & CTA text",
+        "4 Hero sector cards (text & image upload)",
+        "City cover images & section headings",
+        "Why Choose Us & Testimonials editor",
+        "Auto-hides property headings when empty",
+      ],
+      badgeColor: "bg-amber-50 text-amber-800 border-amber-200",
+    },
     {
       id: "about",
       name: "About Us",

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { getPlatformDataMode } from "@/lib/dataMode";
 
 export async function GET(req: Request) {
   try {
@@ -18,11 +19,12 @@ export async function GET(req: Request) {
       placementCondition = { in: ["INNER_ONLY", "PROPERTIES_ONLY", "PROPERTY_DETAIL_ONLY", "BOTH"] };
     }
 
-    // Check system-wide Ads Buzz test mode setting
-    const testModeSetting = await prisma.systemSetting.findUnique({
-      where: { key: "ads_test_mode" },
-    });
-    const isTestMode = testModeSetting?.value === "true" || preview;
+    // Check system-wide Ads Buzz test mode & platform data mode
+    const [testModeSetting, dataMode] = await Promise.all([
+      prisma.systemSetting.findUnique({ where: { key: "ads_test_mode" } }),
+      getPlatformDataMode(),
+    ]);
+    const isTestMode = preview || (dataMode.mode === "DEMO" && testModeSetting?.value === "true");
 
     // Filter condition:
     // If test mode or preview is active: include active test ads as well as active real ads

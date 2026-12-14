@@ -540,3 +540,386 @@ export async function saveInquireSettings(
 
   return updated;
 }
+
+// ==========================================
+// 4. HOME PAGE TYPES, DEFAULTS & HELPERS
+// ==========================================
+export interface HomeSectorCard {
+  id: "homes" | "land" | "commercial" | "industry";
+  title: string;
+  subtitle: string;
+  imageUrl: string;
+}
+
+export interface HomeFeatureCard {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface HomeTestimonialItem {
+  id: string;
+  quote: string;
+  name: string;
+  role: string;
+}
+
+export interface HomeSettings {
+  hero: {
+    brandPrefix: string;
+    brandMain: string;
+    brandSuffix: string;
+    tagline: string;
+    subtitle: string;
+    ctaText: string;
+    sectors: [HomeSectorCard, HomeSectorCard, HomeSectorCard, HomeSectorCard];
+  };
+  reServicesSection: {
+    badge: string;
+    heading: string;
+    subtitle: string;
+  };
+  popularCities: {
+    heading: string;
+    subtitle: string;
+    defaultCityImage: string;
+    cityImages: Record<string, string>;
+  };
+  featuredProperties: {
+    heading: string;
+    subtitle: string;
+  };
+  pgSpaces: {
+    heading: string;
+    subtitle: string;
+  };
+  commercialSpaces: {
+    heading: string;
+    subtitle: string;
+  };
+  recentProperties: {
+    heading: string;
+    subtitle: string;
+  };
+  popularLocalities: {
+    heading: string;
+    subtitle: string;
+  };
+  trendingProperties: {
+    heading: string;
+    subtitle: string;
+  };
+  whyChooseUs: {
+    features: [HomeFeatureCard, HomeFeatureCard, HomeFeatureCard];
+  };
+  topAgents: {
+    heading: string;
+    subtitle: string;
+  };
+  testimonials: {
+    heading: string;
+    subtitle: string;
+    items: [HomeTestimonialItem, HomeTestimonialItem, HomeTestimonialItem];
+  };
+  finalCta: {
+    heading: string;
+    subtitle: string;
+    primaryCtaText: string;
+    secondaryCtaText: string;
+  };
+}
+
+export const DEFAULT_HOME_SETTINGS: HomeSettings = {
+  hero: {
+    brandPrefix: "RE",
+    brandMain: "OneStop",
+    brandSuffix: "Page",
+    tagline: "One Page. All Real Estate Solutions.",
+    subtitle:
+      "Your complete real estate partner for Home, Land, Commercial & Industrial properties. Search, Explore and Find the perfect space for your needs.",
+    ctaText: "Explore Properties",
+    sectors: [
+      {
+        id: "homes",
+        title: "HOMES",
+        subtitle: "Find your dream home for a better life",
+        imageUrl: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        id: "land",
+        title: "LAND",
+        subtitle: "Invest in the right land for your future",
+        imageUrl: "https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        id: "commercial",
+        title: "COMMERCIAL",
+        subtitle: "Grow your business with the right space",
+        imageUrl: "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
+      },
+      {
+        id: "industry",
+        title: "INDUSTRY",
+        subtitle: "Premium industrial spaces for your business",
+        imageUrl: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=800&q=80",
+      },
+    ],
+  },
+  reServicesSection: {
+    badge: "RE-Services Suite",
+    heading: "Comprehensive Real Estate Services",
+    subtitle:
+      "Explore our dynamic suite of end-to-end property solutions. Managed by assigned specialists with full administrative and legal backing.",
+  },
+  popularCities: {
+    heading: "Popular Cities",
+    subtitle: "Explore verified rental options across India's primary metropolitan zones.",
+    defaultCityImage: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=400&q=80",
+    cityImages: {
+      bengaluru: "https://images.unsplash.com/photo-1596176530529-78163a4f7af2?auto=format&fit=crop&w=400&q=80",
+      mumbai: "https://images.unsplash.com/photo-1570168007204-dfb528c6958f?auto=format&fit=crop&w=400&q=80",
+      delhi: "https://images.unsplash.com/photo-1587474260584-136574528ed5?auto=format&fit=crop&w=400&q=80",
+    },
+  },
+  featuredProperties: {
+    heading: "Featured Verified Listings",
+    subtitle: "RERA registered and physical-site audited properties ready for tenancy.",
+  },
+  pgSpaces: {
+    heading: "PG & Co-Living Spaces",
+    subtitle: "Shared accommodations and budget PGs for young professionals.",
+  },
+  commercialSpaces: {
+    heading: "Commercial Workspaces",
+    subtitle: "Offices, coworking spots, and retail shops in prime business centers.",
+  },
+  recentProperties: {
+    heading: "Recently Added Properties",
+    subtitle: "Explore the latest properties added to our Indian marketplace.",
+  },
+  popularLocalities: {
+    heading: "Popular Localities",
+    subtitle: "Explore India's most active rental micro-markets by neighbourhood.",
+  },
+  trendingProperties: {
+    heading: "Trending Right Now",
+    subtitle: "Most-viewed properties this week — popular with seekers like you.",
+  },
+  whyChooseUs: {
+    features: [
+      {
+        id: "feat-1",
+        title: "Verified & RERA Inspected",
+        description:
+          "We require valid RERA IDs and run site verification audits on premium listings to block spam, fake locations, or duplicate posts.",
+      },
+      {
+        id: "feat-2",
+        title: "Multi-Step Post Wizard",
+        description:
+          "List your rental property with our 12-step structured creation engine. Auto-save drafts and resume publishing at any time.",
+      },
+      {
+        id: "feat-3",
+        title: "Direct Landlord Messaging",
+        description:
+          "Skip the middleman and communicate directly with landlords, owners, or verified agents using our database-backed secure inbox threads.",
+      },
+    ],
+  },
+  topAgents: {
+    heading: "Top Verified Agents & Owners",
+    subtitle: "Connect with Indian PropTech specialists and verified property owners carrying top credentials.",
+  },
+  testimonials: {
+    heading: "What Our Seekers Say",
+    subtitle: "Read verified reviews from tenants who discovered their dream home.",
+    items: [
+      {
+        id: "test-1",
+        quote:
+          "Renting an apartment in Whitefield was always a hassle due to broker fees. Re One Stop Page saved me from that. Found a verified listing, contacted the owner, and booked a visit tour instantly!",
+        name: "Rahul Sharma",
+        role: "Software Engineer, Bengaluru",
+      },
+      {
+        id: "test-2",
+        quote:
+          "The EMI calculator and comparison tools are incredibly helpful. I compared four duplex villas in Bandra West side-by-side on specs, floor numbers, and parking details before purchasing.",
+        name: "Priya Patel",
+        role: "Business Owner, Mumbai",
+      },
+      {
+        id: "test-3",
+        quote:
+          "Listing my builder floor in Karol Bagh took less than 10 minutes. The multi-step wizard saved my progress automatically as a draft. Superb interface.",
+        name: "Amit Gupta",
+        role: "Property Owner, New Delhi",
+      },
+    ],
+  },
+  finalCta: {
+    heading: "Own a property in India?",
+    subtitle:
+      "Post your residential flat, villa, PG, or commercial shop and connect with thousands of verified seekers. Start listing your home now.",
+    primaryCtaText: "Post Your Listing",
+    secondaryCtaText: "Create Free Account",
+  },
+};
+
+const KEY_HOME = "site_settings_home";
+
+export async function getHomeSettings(): Promise<HomeSettings> {
+  try {
+    const setting = await prisma.systemSetting.findUnique({ where: { key: KEY_HOME } });
+    if (setting?.value) {
+      const parsed = JSON.parse(setting.value) as Partial<HomeSettings>;
+      return {
+        hero: {
+          ...DEFAULT_HOME_SETTINGS.hero,
+          ...(parsed.hero || {}),
+          sectors:
+            Array.isArray(parsed.hero?.sectors) && parsed.hero!.sectors.length === 4
+              ? parsed.hero!.sectors
+              : DEFAULT_HOME_SETTINGS.hero.sectors,
+        },
+        reServicesSection: { ...DEFAULT_HOME_SETTINGS.reServicesSection, ...(parsed.reServicesSection || {}) },
+        popularCities: {
+          ...DEFAULT_HOME_SETTINGS.popularCities,
+          ...(parsed.popularCities || {}),
+          cityImages: {
+            ...DEFAULT_HOME_SETTINGS.popularCities.cityImages,
+            ...(parsed.popularCities?.cityImages || {}),
+          },
+        },
+        featuredProperties: { ...DEFAULT_HOME_SETTINGS.featuredProperties, ...(parsed.featuredProperties || {}) },
+        pgSpaces: { ...DEFAULT_HOME_SETTINGS.pgSpaces, ...(parsed.pgSpaces || {}) },
+        commercialSpaces: { ...DEFAULT_HOME_SETTINGS.commercialSpaces, ...(parsed.commercialSpaces || {}) },
+        recentProperties: { ...DEFAULT_HOME_SETTINGS.recentProperties, ...(parsed.recentProperties || {}) },
+        popularLocalities: { ...DEFAULT_HOME_SETTINGS.popularLocalities, ...(parsed.popularLocalities || {}) },
+        trendingProperties: { ...DEFAULT_HOME_SETTINGS.trendingProperties, ...(parsed.trendingProperties || {}) },
+        whyChooseUs: {
+          features:
+            Array.isArray(parsed.whyChooseUs?.features) && parsed.whyChooseUs!.features.length === 3
+              ? parsed.whyChooseUs!.features
+              : DEFAULT_HOME_SETTINGS.whyChooseUs.features,
+        },
+        topAgents: { ...DEFAULT_HOME_SETTINGS.topAgents, ...(parsed.topAgents || {}) },
+        testimonials: {
+          ...DEFAULT_HOME_SETTINGS.testimonials,
+          ...(parsed.testimonials || {}),
+          items:
+            Array.isArray(parsed.testimonials?.items) && parsed.testimonials!.items.length === 3
+              ? parsed.testimonials!.items
+              : DEFAULT_HOME_SETTINGS.testimonials.items,
+        },
+        finalCta: { ...DEFAULT_HOME_SETTINGS.finalCta, ...(parsed.finalCta || {}) },
+      };
+    }
+  } catch (err) {
+    console.warn("[SiteSettings] Error reading Home settings, using defaults:", err);
+  }
+  return DEFAULT_HOME_SETTINGS;
+}
+
+export async function saveHomeSettings(
+  data: Partial<HomeSettings>,
+  user?: { id: string; name: string; role: string; email?: string }
+): Promise<HomeSettings> {
+  const current = await getHomeSettings();
+  const updated: HomeSettings = {
+    hero: {
+      brandPrefix: data.hero?.brandPrefix?.trim() || current.hero.brandPrefix,
+      brandMain: data.hero?.brandMain?.trim() || current.hero.brandMain,
+      brandSuffix: data.hero?.brandSuffix?.trim() || current.hero.brandSuffix,
+      tagline: data.hero?.tagline?.trim() || current.hero.tagline,
+      subtitle: data.hero?.subtitle?.trim() || current.hero.subtitle,
+      ctaText: data.hero?.ctaText?.trim() || current.hero.ctaText,
+      sectors:
+        Array.isArray(data.hero?.sectors) && data.hero!.sectors.length === 4
+          ? data.hero!.sectors
+          : current.hero.sectors,
+    },
+    reServicesSection: {
+      badge: data.reServicesSection?.badge?.trim() || current.reServicesSection.badge,
+      heading: data.reServicesSection?.heading?.trim() || current.reServicesSection.heading,
+      subtitle: data.reServicesSection?.subtitle?.trim() || current.reServicesSection.subtitle,
+    },
+    popularCities: {
+      heading: data.popularCities?.heading?.trim() || current.popularCities.heading,
+      subtitle: data.popularCities?.subtitle?.trim() || current.popularCities.subtitle,
+      defaultCityImage: data.popularCities?.defaultCityImage?.trim() || current.popularCities.defaultCityImage,
+      cityImages: {
+        ...current.popularCities.cityImages,
+        ...(data.popularCities?.cityImages || {}),
+      },
+    },
+    featuredProperties: {
+      heading: data.featuredProperties?.heading?.trim() || current.featuredProperties.heading,
+      subtitle: data.featuredProperties?.subtitle?.trim() || current.featuredProperties.subtitle,
+    },
+    pgSpaces: {
+      heading: data.pgSpaces?.heading?.trim() || current.pgSpaces.heading,
+      subtitle: data.pgSpaces?.subtitle?.trim() || current.pgSpaces.subtitle,
+    },
+    commercialSpaces: {
+      heading: data.commercialSpaces?.heading?.trim() || current.commercialSpaces.heading,
+      subtitle: data.commercialSpaces?.subtitle?.trim() || current.commercialSpaces.subtitle,
+    },
+    recentProperties: {
+      heading: data.recentProperties?.heading?.trim() || current.recentProperties.heading,
+      subtitle: data.recentProperties?.subtitle?.trim() || current.recentProperties.subtitle,
+    },
+    popularLocalities: {
+      heading: data.popularLocalities?.heading?.trim() || current.popularLocalities.heading,
+      subtitle: data.popularLocalities?.subtitle?.trim() || current.popularLocalities.subtitle,
+    },
+    trendingProperties: {
+      heading: data.trendingProperties?.heading?.trim() || current.trendingProperties.heading,
+      subtitle: data.trendingProperties?.subtitle?.trim() || current.trendingProperties.subtitle,
+    },
+    whyChooseUs: {
+      features:
+        Array.isArray(data.whyChooseUs?.features) && data.whyChooseUs!.features.length === 3
+          ? data.whyChooseUs!.features
+          : current.whyChooseUs.features,
+    },
+    topAgents: {
+      heading: data.topAgents?.heading?.trim() || current.topAgents.heading,
+      subtitle: data.topAgents?.subtitle?.trim() || current.topAgents.subtitle,
+    },
+    testimonials: {
+      heading: data.testimonials?.heading?.trim() || current.testimonials.heading,
+      subtitle: data.testimonials?.subtitle?.trim() || current.testimonials.subtitle,
+      items:
+        Array.isArray(data.testimonials?.items) && data.testimonials!.items.length === 3
+          ? data.testimonials!.items
+          : current.testimonials.items,
+    },
+    finalCta: {
+      heading: data.finalCta?.heading?.trim() || current.finalCta.heading,
+      subtitle: data.finalCta?.subtitle?.trim() || current.finalCta.subtitle,
+      primaryCtaText: data.finalCta?.primaryCtaText?.trim() || current.finalCta.primaryCtaText,
+      secondaryCtaText: data.finalCta?.secondaryCtaText?.trim() || current.finalCta.secondaryCtaText,
+    },
+  };
+
+  await prisma.systemSetting.upsert({
+    where: { key: KEY_HOME },
+    create: { key: KEY_HOME, value: JSON.stringify(updated) },
+    update: { value: JSON.stringify(updated) },
+  });
+
+  if (user) {
+    await logAuditEvent({
+      userId: user.id,
+      userName: user.name,
+      userRole: user.role,
+      action: "UPDATE_SITE_SETTINGS_HOME",
+      status: "SUCCESS",
+      details: { summary: "Updated Home public page content via Site Settings CMS" },
+    });
+  }
+
+  return updated;
+}

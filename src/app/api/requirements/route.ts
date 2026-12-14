@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { logAuditEvent } from "@/lib/audit";
 import { crossCheckRequirementWithProperties } from "@/lib/requirementMatching";
+import { getPlatformDataMode, getRequirementDataModeWhere } from "@/lib/dataMode";
 
 function generateRequirementCode(): string {
   const year = new Date().getFullYear();
@@ -83,6 +84,9 @@ export async function GET(req: Request) {
         });
       }
     }
+
+    const dataMode = await getPlatformDataMode();
+    andClauses.push(getRequirementDataModeWhere(dataMode.mode));
 
     const where = andClauses.length > 0 ? { AND: andClauses } : {};
 

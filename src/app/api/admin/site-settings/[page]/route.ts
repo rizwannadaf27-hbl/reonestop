@@ -7,9 +7,12 @@ import {
   saveContactSettings,
   getInquireSettings,
   saveInquireSettings,
+  getHomeSettings,
+  saveHomeSettings,
   DEFAULT_ABOUT_US_SETTINGS,
   DEFAULT_CONTACT_SETTINGS,
   DEFAULT_INQUIRE_SETTINGS,
+  DEFAULT_HOME_SETTINGS,
   RESET_DEFAULT_CORE_VALUES,
 } from "@/lib/siteSettings";
 
@@ -43,9 +46,12 @@ export async function GET(req: Request, props: Props) {
     } else if (page === "inquire") {
       const settings = await getInquireSettings();
       return NextResponse.json({ success: true, page, settings });
+    } else if (page === "home") {
+      const settings = await getHomeSettings();
+      return NextResponse.json({ success: true, page, settings });
     } else {
       return NextResponse.json(
-        { error: `Unknown page identifier: ${page}. Supported pages: about, contact, inquire` },
+        { error: `Unknown page identifier: ${page}. Supported pages: about, contact, inquire, home` },
         { status: 404 }
       );
     }
@@ -100,6 +106,13 @@ export async function PUT(req: Request, props: Props) {
       return NextResponse.json({
         success: true,
         message: "Inquire settings updated successfully.",
+        settings: updated,
+      });
+    } else if (page === "home") {
+      const updated = await saveHomeSettings(body, userInfo);
+      return NextResponse.json({
+        success: true,
+        message: "Home Page settings updated successfully.",
         settings: updated,
       });
     } else {
@@ -177,6 +190,13 @@ export async function POST(req: Request, props: Props) {
       return NextResponse.json({
         success: true,
         message: "Inquire page reset to defaults successfully.",
+        settings: updated,
+      });
+    } else if (page === "home") {
+      const updated = await saveHomeSettings(DEFAULT_HOME_SETTINGS, userInfo);
+      return NextResponse.json({
+        success: true,
+        message: "Home page reset to defaults successfully.",
         settings: updated,
       });
     } else {

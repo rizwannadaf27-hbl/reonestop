@@ -500,6 +500,27 @@ export default function AdminRequirementsPage() {
     }
   };
 
+  // Delete Requirement Met Match
+  const handleDeleteMatch = async (matchId: string, code: string) => {
+    if (!window.confirm(`Are you sure you want to delete this Requirement Met match for ${code}?`)) return;
+
+    try {
+      const res = await fetch(`/api/admin/requirements/matches?id=${matchId}`, {
+        method: "DELETE",
+      });
+
+      const data = await res.json();
+      if (res.ok) {
+        setMatches((prev) => prev.filter((m) => m.id !== matchId));
+        showToast(`Requirement Met match for ${code} deleted.`);
+      } else {
+        showToast(data.error || "Failed to delete Requirement Met record", true);
+      }
+    } catch (err: any) {
+      showToast(err.message || "Network error deleting Requirement Met record", true);
+    }
+  };
+
   const getCleanPhone = (phone: string) => phone.replace(/\D/g, "");
 
   const formatPrice = (val: number) => {
@@ -944,6 +965,17 @@ export default function AdminRequirementsPage() {
                                 >
                                   <MessageSquare className="w-3.5 h-3.5" />
                                 </a>
+                              )}
+
+                              {(permissions?.canDelete || permissions?.isSuperAdmin) && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteMatch(item.id, req.requirementCode)}
+                                  className="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 border border-red-200 cursor-pointer transition"
+                                  title="Delete Requirement Met Record"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
                               )}
                             </div>
                           </td>

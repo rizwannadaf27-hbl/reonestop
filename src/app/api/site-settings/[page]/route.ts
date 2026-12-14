@@ -3,6 +3,7 @@ import {
   getAboutUsSettings,
   getContactSettings,
   getInquireSettings,
+  getHomeSettings,
 } from "@/lib/siteSettings";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,9 @@ export async function GET(req: Request, props: Props) {
       return NextResponse.json({ success: true, settings });
     } else if (page === "inquire") {
       const settings = await getInquireSettings();
+      return NextResponse.json({ success: true, settings });
+    } else if (page === "home") {
+      const settings = await getHomeSettings();
       return NextResponse.json({ success: true, settings });
     } else {
       return NextResponse.json(

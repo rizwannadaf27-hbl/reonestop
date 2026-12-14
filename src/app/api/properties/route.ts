@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getPlatformDataMode, DEMO_NON_ADMIN_EMAILS } from "@/lib/dataMode";
+import { getPlatformDataMode, getPropertyDataModeWhere } from "@/lib/dataMode";
 import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { 
@@ -298,15 +298,9 @@ export async function GET(req: Request) {
 
     // Enforce Demo vs Actual Data Mode for public listings
     const dataMode = await getPlatformDataMode();
-    const demoCriteria = {
-      OR: [
-        { owner: { email: { in: DEMO_NON_ADMIN_EMAILS } } },
-        { images: { some: { url: { contains: "/images/demo/" } } } },
-      ],
-    };
     where.AND = [
       ...(Array.isArray(where.AND) ? where.AND : []),
-      dataMode.mode === "DEMO" ? demoCriteria : { NOT: demoCriteria },
+      getPropertyDataModeWhere(dataMode.mode),
     ];
 
     // Execute queries in parallel to avoid sequential waits

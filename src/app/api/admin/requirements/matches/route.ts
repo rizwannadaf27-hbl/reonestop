@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { MatchActionStatus } from "@prisma/client";
 import { logAuditEvent } from "@/lib/audit";
+import { getEffectivePermissions } from "@/lib/permissions";
 import { crossCheckPropertyWithRequirements } from "@/lib/requirementMatching";
 
 export const dynamic = "force-dynamic";
@@ -280,5 +281,60 @@ export async function POST(req: Request) {
   } catch (error: any) {
     console.error("Trigger match error:", error);
     return NextResponse.json({ error: error.message || "Failed to trigger cross-check" }, { status: 500 });
+  }
+}
+
+// DELETE - Delete a Requirement Met match record
+export async function DELETE(req: Request) {
+  try {
+    const user = await getAuthenticatedUser(req);
+    if (!user || user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Access denied. Administrator privileges required." }, { status: 403 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id");
+
+    if (!id) {
+      return NextResponse.json({ error: "Match ID is required." }, { status: 400 });
+    }
+
+    const existing = await prisma.requirementMatch.findUnique({
+      where: { id },
+      include: {
+        requirement: { select: { requirementCode: true, service: true } },
+      },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ error: "Requirement Met record not found." }, { status: 404 });
+    }
+
+    const perms = await getEffectivePermissions(user.id, existing.requirement.service.toLowerCase());
+    if (!perms.canDelete && !perms.isSuperAdmin) {
+      return NextResponse.json({ error: "Permission denied: canDelete permission required." }, { status: 403 });
+    }
+
+    await prisma.requirementMatch.delete({ where: { id } });
+
+    await logAuditEvent({
+      userId: user.id,
+      userName: user.name,
+      userRole: user.role,
+      action: "DELETE_REQUIREMENT_MATCH",
+      serviceName: existing.requirement.service,
+      recordId: existing.requirement.requirementCode,
+      status: "SUCCESS",
+      req,
+      details: { matchId: id, propertyId: existing.propertyId },
+    });
+
+    return NextResponse.json({
+      success: true,
+      message: `Requirement Met match for ${existing.requirement.requirementCode} deleted successfully.`,
+    });
+  } catch (error: any) {
+    console.error("Delete requirement match error:", error);
+    return NextResponse.json({ error: error.message || "Failed to delete Requirement Met record." }, { status: 500 });
   }
 }
